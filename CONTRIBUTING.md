@@ -71,16 +71,17 @@ diff -r -x '*.bak.*' agents "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/agents" 
 env -u XDG_CONFIG_HOME HOME=$(mktemp -d) bash install.sh   # instalación limpia
 ```
 
-La batería incluye el comprobador del retorno: su sintaxis (`python3 -m py_compile
-agents/delegation-report-checker.py`), el contrato de su `--help` y cinco informes de prueba
-—uno conforme que sale con 0, con una anáfora que su ruta resuelve, y cuatro no conformes
-que salen con 1: sin `status`, sin una comprobación esperada (con `--json`), con dos
-`status` contradictorios y con una anáfora sin ruta. Valida además mecánicamente el
-`.run/delegations.jsonl` del proyecto si existe —los seis campos y sus conjuntos por
-línea— y pasa si el proyecto no lo tiene, y comprueba que la copia embebida del runner
-en `docs/web/index.html` —el interior del `code` del modal— sigue
-coincidiendo byte a byte con `agents/orchestrator-runner.py`.
-Un cambio en el checker o en el contrato del informe se cierra con `bash check-package.sh`.
+El grueso de la batería vive en `runner-go`: compilación de los binarios
+`orchestrator-runner` y `frictions`, `gofmt -l` sobre su árbol, `go vet ./...`, la suite
+completa (`go test ./...`) y la equivalencia del contrato del informe
+(`go test ./internal/report`), puerta que sustituyó al checker Python; el ledger
+regenerado por `export-legacy` se valida línea a línea. El resto cubre la
+instalación: agentes, comandos (`runner`, `frictions`, `odd-fix`), plugins (interfaz y
+servidor de fases) y skills sobre sus raíces de descubrimiento, cada uno con idempotencia
+en segunda pasada y copia `.bak`; con `go` disponible se ejercitan además el contrato del
+runner (`--json`, `--version`, `--help`, subcomando desconocido) y el comportamiento AIF de
+fases y saltos. Sin `go`, los grupos Go se avisan omitidos. Un cambio en el runner Go, en
+su report o en el contrato del informe se cierra con `bash check-package.sh`.
 
 Y, cuando la fusión o el camino JSONC cambien: instalación sobre una configuración con
 claves ajenas (deben conservarse y nacer copia `.bak`) y sobre una con comentarios (el

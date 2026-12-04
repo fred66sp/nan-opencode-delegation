@@ -98,10 +98,11 @@ $ runner aif <<< '{"aif":"0.2","operation":"deck_prepare","input":{"agent":"gene
   "criteria":"Los tres documentos reflejan WP-03.1 sin ampliar alcance."}}'
 → {"result":"executed","outcome":{"id":"a41f…","fingerprint":"9c2b…","state":"prepared"}}
 
+# OpenCode lanza al subagente (acción externa) y devuelve su sessionID;
+# deck_launch confirma el lanzamiento ya efectivo y va después de esa acción, nunca antes
 $ runner aif <<< '{"aif":"0.2","operation":"deck_launch","input":{"id":"a41f…"}}'
 → {"result":"executed","outcome":{"state":"launched","orchestrator_session":"ses_…"}}
 
-# OpenCode lanza al subagente (acción externa) y devuelve su sessionID
 $ runner aif <<< '{"aif":"0.2","operation":"deck_note","input":{"id":"a41f…",
   "subagent_session":"ses_…"}}'
 → {"result":"executed"}
@@ -144,10 +145,12 @@ $ deck_prepare {…mismos campos…}
 $ runner start
 → …Pendientes: 1 encargo prepared sin lanzar: a41f… — contrasta en OpenCode si el subagente vive…
 
-$ deck_launch {"id":"a41f…"}            # si vivía: se confirma
+# caminos excluyentes, uno solo según si el subagente vivía:
+$ deck_launch {"id":"a41f…"}            # vivía: se confirma el lanzamiento ya efectivo
+# o bien, si no vivía (rama alterna de la anterior, no encadenada):
 $ deck_close {"id":"a41f…","outcome":"superseded",
               "observed":"el subagente no existe en OpenCode: la sesión terminó sin lanzarlo"}
-# cierre desde prepared sin retorno: exige el contraste declarado en el propio cierre (§4)
+# el cierre desde prepared sin retorno exige el contraste declarado en el propio cierre (§4)
 ```
 
 Comparación de invocaciones con el proceso actual, por encargo: hoy son 2-3 **ediciones manuales** del ledger (alta y actualización de status), una comprobación de duplicados a ojo y opcionalmente 1 invocación del checker — sin garantías. Con el runner son 4-5 invocaciones AIF, cero escrituras manuales, con deduplicación, estructura validada y pendientes devueltos. Las transiciones de fase mantienen el mismo número de invocaciones que hoy (`next`/`skip`); `start` reduce a una la recomposición de contexto que hoy exige varias.
