@@ -29,7 +29,7 @@ Criterio de aceptación: un duplicado con huella igual en estado abierto se rech
 
 ### R3 — Contrato de informe
 
-La validación estructural del informe de retorno es lógica interna de la operación que procesa el retorno: no es una invocación previa obligatoria. Aplica las reglas del checker actual (status único, sección de comprobaciones, una línea por comprobación esperada, anáfora sin referencia). Solo forma; la verdad y la cobertura siguen siendo juicio del agente. El checker Python se retira tras demostrar equivalencia funcional y comprobar sus consumidores (D2).
+La validación estructural del informe de retorno es lógica interna de la operación que procesa el retorno: no es una invocación previa obligatoria. Aplica las reglas del checker actual (status único, sección de comprobaciones, una entrada por comprobación esperada pendiente —todas en el primer retorno; una corrección puede omitir las ya informadas— y anáfora sin referencia, que detecta con heurística). Solo forma; la verdad y la cobertura siguen siendo juicio del agente. El checker Python se retira tras demostrar equivalencia funcional y comprobar sus consumidores (D2).
 
 Criterio de aceptación: los mismos informes que hoy acepta y rechaza el checker producen los mismos veredictos estructurales vía el retorno, con la lista de incumplimientos y la evidencia válida conservada.
 

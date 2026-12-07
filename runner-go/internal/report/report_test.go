@@ -61,6 +61,9 @@ func TestAnaphoraWithoutPath(t *testing.T) {
 	if result.OK || !contains(result.Violations, "referencia indefinida") {
 		t.Fatalf("veredicto = %+v", result)
 	}
+	if !contains(result.Violations, "línea 9:") || !contains(result.Violations, "«el fichero»") {
+		t.Fatalf("el rechazo no ubica la anáfora por línea: %v", result.Violations)
+	}
 }
 
 func TestQuestionLineIsRejected(t *testing.T) {

@@ -1,6 +1,7 @@
 package aifops
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -87,6 +88,206 @@ func TestDeckAIFCycle(t *testing.T) {
 	}
 	if len(doc["outcome"].(map[string]any)["delegations"].([]any)) != 1 {
 		t.Fatalf("list = %v", doc["outcome"])
+	}
+}
+
+func TestDeckAIFReturnRejectionNamesThePartAndKeepsState(t *testing.T) {
+	s := newStore(t)
+	id, _ := prepareAIF(t, s)
+	exec(t, s, `{"aif":"0.2","operation":"deck_launch","input":{"id":"`+id+`"}}`)
+
+	full := "RESULTADO-COMPLETO-123 con todos los detalles"
+	request := `{"aif":"0.2","operation":"deck_return","input":{"id":"` + id + `","status":"partial",
+		"checks":[{"check":"grep de los ajustes","observed":"` + full + `"},
+		{"check":"wc -l","observed":"Se revisó el fichero y quedó listo."}]}}`
+	response, _ := exec(t, s, request)
+	if response.Result != aif.ResultInvalid {
+		t.Fatalf("retorno con anáfora = %s", mustJSON(response))
+	}
+	if problem, ok := response.Invalid["checks"]; !ok ||
+		!strings.Contains(problem.Reason, "checks[1]") || !strings.Contains(problem.Reason, "«el fichero»") {
+		t.Fatalf("el rechazo no ubica la comprobación: %s", mustJSON(response))
+	}
+	raw := mustJSON(response)
+	if strings.Contains(raw, full) || strings.Contains(raw, "quedó listo") {
+		t.Fatalf("el rechazo expone el resultado observado: %s", raw)
+	}
+
+	_, doc := exec(t, s, `{"aif":"0.2","operation":"deck_list","input":{"state":"all"}}`)
+	delegations := doc["outcome"].(map[string]any)["delegations"].([]any)
+	if len(delegations) != 1 || delegations[0].(map[string]any)["state"] != "launched" {
+		t.Fatalf("el rechazo alteró el estado: %s", mustJSON(response))
+	}
+
+	response, doc = exec(t, s, `{"aif":"0.2","operation":"deck_return","input":{"id":"`+id+`","status":"completed",
+		"checks":[{"check":"grep de los ajustes","observed":"5 ajustes en 3/3 documentos"},
+		{"check":"wc -l","observed":"DESIGN 149, PRD 78"}]}}`)
+	if response.Result != aif.ResultExecuted {
+		t.Fatalf("retorno corregido = %s", mustJSON(response))
+	}
+	if doc["outcome"].(map[string]any)["returns"] != float64(1) {
+		t.Fatalf("el rechazo dejó un retorno registrado: %s", mustJSON(response))
+	}
+}
+
+// TestDeckAIFReturnRejectionNeverEchoesTheReturnedText fixes the shape of the
+// reparable response: the rejection names the offending part with its path and
+// the request values never appear in invalid nor collected.
+func TestDeckAIFReturnRejectionNeverEchoesTheReturnedText(t *testing.T) {
+	cases := []struct {
+		name       string
+		checks     []map[string]string
+		risks      string
+		wantField  string
+		otherField string
+		wantReason []string
+		secrets    []string
+	}{
+		{
+			name: "solo checks",
+			checks: []map[string]string{
+				{"check": "grep de los ajustes", "observed": "SECRETO-CHECK-111 4 de 5"},
+				{"check": "wc -l", "observed": "Se revisó el fichero SECRETO-CHECK-AMB-111 y quedó listo."},
+			},
+			risks:      "SECRETO-RISKS-111 el límite no se probó",
+			wantField:  "checks",
+			otherField: "risks",
+			wantReason: []string{"checks[1] línea 1", "«el fichero»"},
+			secrets:    []string{"SECRETO-CHECK-111", "SECRETO-CHECK-AMB-111", "SECRETO-RISKS-111", "quedó listo"},
+		},
+		{
+			name: "solo risks",
+			checks: []map[string]string{
+				{"check": "grep de los ajustes", "observed": "SECRETO-CHECK-222 4 de 5"},
+				{"check": "wc -l", "observed": "149 líneas"},
+			},
+			risks:      "el fichero SECRETO-RISKS-222 sigue sin probar",
+			wantField:  "risks",
+			otherField: "checks",
+			wantReason: []string{"risks línea 1", "«el fichero»"},
+			secrets:    []string{"SECRETO-CHECK-222", "SECRETO-RISKS-222", "sigue sin probar"},
+		},
+		{
+			name: "checks y risks",
+			checks: []map[string]string{
+				{"check": "grep de los ajustes", "observed": "SECRETO-CHECK-333 4 de 5"},
+				{"check": "wc -l", "observed": "Se revisó el fichero SECRETO-CHECK-AMB-333 y quedó listo."},
+			},
+			risks:      "el fichero SECRETO-RISKS-333 sigue sin probar",
+			wantField:  "checks",
+			wantReason: []string{"checks[1] línea 1", "risks línea 1", "«el fichero»"},
+			secrets:    []string{"SECRETO-CHECK-333", "SECRETO-CHECK-AMB-333", "SECRETO-RISKS-333", "quedó listo", "sigue sin probar"},
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newStore(t)
+			id, _ := prepareAIF(t, s)
+			exec(t, s, `{"aif":"0.2","operation":"deck_launch","input":{"id":"`+id+`"}}`)
+
+			request, err := json.Marshal(map[string]any{
+				"aif": "0.2", "operation": "deck_return",
+				"input": map[string]any{"id": id, "status": "partial", "checks": tt.checks, "risks": tt.risks},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, _ := exec(t, s, string(request))
+			if response.Result != aif.ResultInvalid {
+				t.Fatalf("%s: resultado = %s", tt.name, mustJSON(response))
+			}
+			problem, ok := response.Invalid[tt.wantField]
+			if !ok {
+				t.Fatalf("%s: el rechazo no nombra %s: %s", tt.name, tt.wantField, mustJSON(response))
+			}
+			for _, want := range tt.wantReason {
+				if !strings.Contains(problem.Reason, want) {
+					t.Fatalf("%s: la razón no contiene %q: %q", tt.name, want, problem.Reason)
+				}
+			}
+			if tt.otherField != "" {
+				if _, echoed := response.Invalid[tt.otherField]; echoed {
+					t.Fatalf("%s: el rechazo atribuye también a %s: %s", tt.name, tt.otherField, mustJSON(response))
+				}
+			}
+			raw := mustJSON(response)
+			for _, secret := range tt.secrets {
+				if strings.Contains(raw, secret) {
+					t.Fatalf("%s: la respuesta expone %q: %s", tt.name, secret, raw)
+				}
+			}
+			for _, part := range []string{"checks", "risks"} {
+				if value, echoed := response.Collected[part]; echoed {
+					t.Fatalf("%s: collected devuelve %s: %s", tt.name, part, value)
+				}
+			}
+			_, doc := exec(t, s, `{"aif":"0.2","operation":"deck_list","input":{"state":"all"}}`)
+			delegations := doc["outcome"].(map[string]any)["delegations"].([]any)
+			if len(delegations) != 1 || delegations[0].(map[string]any)["state"] != "launched" {
+				t.Fatalf("%s: el rechazo alteró el estado: %s", tt.name, mustJSON(response))
+			}
+		})
+	}
+}
+
+func TestDeckAIFCompletedRejectionNeverEchoesTheFailedReason(t *testing.T) {
+	s := newStore(t)
+	response, doc := exec(t, s, `{"aif":"0.2","operation":"deck_prepare","input":{
+		"agent":"general","goal":"Verificar el paquete","scope":["runner-go"],
+		"checks":["go test ./..."],"criteria":"la suite pasa"}}`)
+	if response.Result != aif.ResultExecuted {
+		t.Fatalf("prepare = %s", mustJSON(response))
+	}
+	id := doc["outcome"].(map[string]any)["id"].(string)
+	exec(t, s, `{"aif":"0.2","operation":"deck_launch","input":{"id":"`+id+`"}}`)
+
+	const privado = "DATO-SINTETICO-PRIVADO"
+	response, _ = exec(t, s, `{"aif":"0.2","operation":"deck_return","input":{"id":"`+id+`","status":"completed",
+		"checks":[{"check":"go test ./...","failed":"`+privado+`"}]}}`)
+	if response.Result != aif.ResultInvalid {
+		t.Fatalf("completed con fallo = %s", mustJSON(response))
+	}
+	problem, ok := response.Invalid["checks"]
+	if !ok || !strings.Contains(problem.Reason, "go test ./...") {
+		t.Fatalf("el rechazo no identifica la comprobación: %s", mustJSON(response))
+	}
+	if strings.Contains(mustJSON(response), privado) {
+		t.Fatalf("el rechazo expone el motivo del fallo: %s", mustJSON(response))
+	}
+	_, doc = exec(t, s, `{"aif":"0.2","operation":"deck_list","input":{"state":"all"}}`)
+	delegations := doc["outcome"].(map[string]any)["delegations"].([]any)
+	if len(delegations) != 1 || delegations[0].(map[string]any)["state"] != "launched" {
+		t.Fatalf("el rechazo alteró el estado: %s", mustJSON(response))
+	}
+
+	response, doc = exec(t, s, `{"aif":"0.2","operation":"deck_return","input":{"id":"`+id+`","status":"partial",
+		"checks":[{"check":"go test ./...","failed":"`+privado+`"}]}}`)
+	if response.Result != aif.ResultExecuted {
+		t.Fatalf("partial = %s", mustJSON(response))
+	}
+	pendings := doc["outcome"].(map[string]any)["pendientes"].([]any)
+	if len(pendings) != 1 || !strings.Contains(pendings[0].(string), privado) {
+		t.Fatalf("el partial aceptado no conserva el motivo: %v", pendings)
+	}
+
+	response, _ = exec(t, s, `{"aif":"0.2","operation":"deck_return","input":{"id":"`+id+`","status":"completed",
+		"checks":[]}}`)
+	if response.Result != aif.ResultInvalid {
+		t.Fatalf("completed con fallo retenido = %s", mustJSON(response))
+	}
+	if strings.Contains(mustJSON(response), privado) {
+		t.Fatalf("el rechazo expone el fallo retenido: %s", mustJSON(response))
+	}
+	_, doc = exec(t, s, `{"aif":"0.2","operation":"deck_list","input":{"state":"all"}}`)
+	delegations = doc["outcome"].(map[string]any)["delegations"].([]any)
+	if len(delegations) != 1 || delegations[0].(map[string]any)["state"] != "returned" {
+		t.Fatalf("el rechazo alteró el estado retenido: %s", mustJSON(response))
+	}
+
+	response, doc = exec(t, s, `{"aif":"0.2","operation":"deck_return","input":{"id":"`+id+`","status":"completed",
+		"checks":[{"check":"go test ./...","observed":"ok"}]}}`)
+	if response.Result != aif.ResultExecuted || doc["outcome"].(map[string]any)["returns"] != float64(2) {
+		t.Fatalf("la recuperación = %s", mustJSON(response))
 	}
 }
 

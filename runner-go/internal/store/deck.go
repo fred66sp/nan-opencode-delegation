@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -269,12 +270,15 @@ func (s *Store) Return(session, id, status, risks, requestID string, submitted [
 		}
 		expected := r.expected()
 		remaining := uncovered(expected, prior)
+		if field, problems := ambiguous(submitted, risks); len(problems) > 0 {
+			return nil, &FieldError{Field: field, Reason: strings.Join(problems, "; ")}
+		}
 		if result := report.Validate(reportText(status, submitted, risks), remaining); !result.OK {
 			return nil, &FieldError{Field: "checks", Reason: strings.Join(result.Violations, "; ")}
 		}
 		class, pendings := classify(expected, prior, submitted)
 		if status == "completed" && len(pendings) > 0 {
-			return nil, &FieldError{Field: "checks", Reason: "status completed con pendientes: " + strings.Join(pendings, "; ")}
+			return nil, &FieldError{Field: "checks", Reason: "status completed con pendientes: " + strings.Join(pendingNames(class), "; ")}
 		}
 		raw, err := json.Marshal(submitted)
 		if err != nil {
@@ -460,6 +464,60 @@ func classify(expected []string, prior []returnRow, submitted []ReturnCheck) ([]
 	return class, pendings
 }
 
+// pendingNames locates the pendings a rejection reports, naming the check and
+// its state without echoing the observed result or the failed reason.
+func pendingNames(class []Classification) []string {
+	out := make([]string, 0, len(class))
+	for _, c := range class {
+		switch c.State {
+		case CheckFailed:
+			out = append(out, c.Check+" falló")
+		case CheckNotRun:
+			out = append(out, c.Check+" sin ejecutar")
+		}
+	}
+	return out
+}
+
+// checkResult is the result reportText writes for one check.
+func checkResult(check ReturnCheck) string {
+	if check.Failed != "" {
+		return "no ejecutado — " + check.Failed
+	}
+	return check.Observed
+}
+
+// ambiguous names the submitted part that carries an indefinite reference, so
+// the rejection locates it without echoing the observed results. Each check is
+// examined line by line, as reportText writes it: a path on one line never
+// resolves an anaphora on another.
+func ambiguous(checks []ReturnCheck, risks string) (string, []string) {
+	field := ""
+	var problems []string
+	for i, check := range checks {
+		line := check.Check + ": " + checkResult(check)
+		for n, part := range strings.Split(line, "\n") {
+			mention, ok := report.Ambiguous(part)
+			if !ok {
+				continue
+			}
+			field = "checks"
+			problems = append(problems, fmt.Sprintf("checks[%d] línea %d: referencia indefinida sin ruta en la misma línea: «%s»",
+				i, n+1, mention))
+		}
+	}
+	for i, line := range strings.Split(risks, "\n") {
+		if mention, ok := report.Ambiguous(line); ok {
+			if field == "" {
+				field = "risks"
+			}
+			problems = append(problems, fmt.Sprintf("risks línea %d: referencia indefinida sin ruta en la misma línea: «%s»",
+				i+1, mention))
+		}
+	}
+	return field, problems
+}
+
 // reportText rebuilds the textual report the checker parses, so one set of
 // rules validates both the structured return and a markdown report.
 func reportText(status string, checks []ReturnCheck, risks string) string {
@@ -467,11 +525,7 @@ func reportText(status string, checks []ReturnCheck, risks string) string {
 	b.WriteString("status: " + status + "\n")
 	b.WriteString("validation\n")
 	for _, check := range checks {
-		result := check.Observed
-		if check.Failed != "" {
-			result = "no ejecutado — " + check.Failed
-		}
-		b.WriteString(check.Check + ": " + result + "\n")
+		b.WriteString(check.Check + ": " + checkResult(check) + "\n")
 	}
 	if risks != "" {
 		b.WriteString("\n" + risks + "\n")

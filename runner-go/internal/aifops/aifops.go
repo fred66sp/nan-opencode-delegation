@@ -30,7 +30,7 @@ func New(s *store.Store, session string) *aif.Executor {
 var requestIDField = aif.Field{
 	Name:        "request_id",
 	Type:        "string",
-	Description: "Clave opcional de idempotencia: reintentar con la misma devuelve la primera respuesta sin efectos nuevos.",
+	Description: "Clave opcional de idempotencia: el primer intento gana y reutilizar el mismo valor en un reintento idéntico de la misma operación devuelve su respuesta sin efectos nuevos.",
 }
 
 var sessionField = aif.Field{
@@ -212,6 +212,7 @@ func Help(operations []*aif.Operation) string {
 	for _, op := range operations {
 		b.WriteString("  " + op.ID + " — " + op.Description + "\n")
 	}
-	b.WriteString("\nCódigos de salida: 0 executed/descubrimiento, 2 input_needed/invalid, 3 contrato, 4 denied, 1 failed.\n")
+	b.WriteString("\nDescubrimiento: el envelope con solo aif ({\"aif\":\"0.2\"}) devuelve el catálogo con su plantilla de petición.\n")
+	b.WriteString("Códigos de salida: 0 executed/descubrimiento, 2 input_needed/invalid, 3 contrato, 4 denied, 1 failed.\n")
 	return b.String()
 }

@@ -3,6 +3,7 @@
 package report
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -28,6 +29,17 @@ type Result struct {
 	Status     string   `json:"status"`
 	Checks     []Check  `json:"checks"`
 	Violations []string `json:"violations"`
+}
+
+// Ambiguous reports the anaphora mention when line refers to a file, step or
+// line without a path on the same line. The rule is a heuristic: it does not
+// prove that every reference is clear, only that this one is not.
+func Ambiguous(line string) (string, bool) {
+	mention := anaphora.FindString(line)
+	if mention == "" || pathLike.MatchString(line) {
+		return "", false
+	}
+	return mention, true
 }
 
 // Validate applies the checker rules to a report against the expected checks.
@@ -83,10 +95,9 @@ func Validate(text string, expected []string) Result {
 		}
 	}
 
-	for _, line := range strings.Split(text, "\n") {
-		mention := anaphora.FindString(line)
-		if mention != "" && !pathLike.MatchString(line) {
-			violations = append(violations, "referencia indefinida sin ruta en la misma línea: «"+mention+"»")
+	for n, line := range strings.Split(text, "\n") {
+		if mention, ok := Ambiguous(line); ok {
+			violations = append(violations, fmt.Sprintf("línea %d: referencia indefinida sin ruta en la misma línea: «%s»", n+1, mention))
 		}
 	}
 
