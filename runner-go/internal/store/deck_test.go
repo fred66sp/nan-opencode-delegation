@@ -218,6 +218,121 @@ func TestDeckReturnRejectsShapeAndDerivesPendings(t *testing.T) {
 	}
 }
 
+func TestDeckReturnNamesTheOffendingPart(t *testing.T) {
+	s := openTemp(t)
+	id, _ := mustPrepare(t, s, samplePrepare())
+	mustLaunch(t, s, id)
+
+	full := "RESULTADO-COMPLETO-123 con todos los detalles"
+	_, err := s.Return("ses_o", id, "partial", "", "", []ReturnCheck{
+		{Check: "grep de los ajustes", Observed: full},
+		{Check: "wc -l", Observed: "Se revisó el fichero y quedó listo."},
+	})
+	var field *FieldError
+	if !errors.As(err, &field) || field.Field != "checks" {
+		t.Fatalf("rechazo de una comprobación = %v", err)
+	}
+	if !strings.Contains(field.Reason, "checks[1]") || !strings.Contains(field.Reason, "«el fichero»") {
+		t.Fatalf("el rechazo no ubica la comprobación: %q", field.Reason)
+	}
+	if strings.Contains(field.Reason, full) || strings.Contains(field.Reason, "quedó listo") {
+		t.Fatalf("el rechazo expone el resultado observado: %q", field.Reason)
+	}
+
+	_, err = s.Return("ses_o", id, "partial", "Se revisó el fichero y quedó listo.", "", []ReturnCheck{
+		{Check: "grep de los ajustes", Observed: full},
+		{Check: "wc -l", Observed: "149 líneas"},
+	})
+	if !errors.As(err, &field) || field.Field != "risks" {
+		t.Fatalf("rechazo de risks = %v", err)
+	}
+	if !strings.Contains(field.Reason, "risks línea 1") || strings.Contains(field.Reason, full) {
+		t.Fatalf("el rechazo de risks no lo ubica o expone resultados: %q", field.Reason)
+	}
+
+	var state string
+	if err := s.db.QueryRow("SELECT state FROM delegations WHERE id = ?", id).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	var returns int
+	if err := s.db.QueryRow("SELECT count(*) FROM delegation_returns WHERE delegation_id = ?", id).Scan(&returns); err != nil {
+		t.Fatal(err)
+	}
+	if state != ledger.StateLaunched || returns != 0 {
+		t.Fatalf("el rechazo alteró el estado: %s con %d retornos", state, returns)
+	}
+}
+
+func TestDeckReturnNamesBothPartsWithoutEchoing(t *testing.T) {
+	s := openTemp(t)
+	id, _ := mustPrepare(t, s, samplePrepare())
+	mustLaunch(t, s, id)
+
+	_, err := s.Return("ses_o", id, "partial", "el fichero SECRETO-RISKS sigue sin probar", "", []ReturnCheck{
+		{Check: "grep de los ajustes", Observed: "SECRETO-CHECK 4 de 5"},
+		{Check: "wc -l", Observed: "Se revisó el fichero SECRETO-CHECK-AMB y quedó listo."},
+	})
+	var field *FieldError
+	if !errors.As(err, &field) || field.Field != "checks" {
+		t.Fatalf("rechazo de ambas partes = %v", err)
+	}
+	for _, want := range []string{"checks[1] línea 1", "risks línea 1", "«el fichero»"} {
+		if !strings.Contains(field.Reason, want) {
+			t.Fatalf("la razón no contiene %q: %q", want, field.Reason)
+		}
+	}
+	for _, secret := range []string{"SECRETO-CHECK", "SECRETO-RISKS", "quedó listo", "sigue sin probar"} {
+		if strings.Contains(field.Reason, secret) {
+			t.Fatalf("el rechazo expone %q: %q", secret, field.Reason)
+		}
+	}
+	var state string
+	if err := s.db.QueryRow("SELECT state FROM delegations WHERE id = ?", id).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	var returns int
+	if err := s.db.QueryRow("SELECT count(*) FROM delegation_returns WHERE delegation_id = ?", id).Scan(&returns); err != nil {
+		t.Fatal(err)
+	}
+	if state != ledger.StateLaunched || returns != 0 {
+		t.Fatalf("el rechazo alteró el estado: %s con %d retornos", state, returns)
+	}
+	if ret := mustReturn(t, s, id, "completed", "", []ReturnCheck{
+		{Check: "grep de los ajustes", Observed: "5 ajustes"},
+		{Check: "wc -l", Observed: "149 líneas"},
+	}); ret["returns"] != float64(1) {
+		t.Fatalf("el retorno válido posterior = %v", ret)
+	}
+}
+
+func TestDeckReturnChecksAnaphoraLineByLine(t *testing.T) {
+	s := openTemp(t)
+	id, _ := mustPrepare(t, s, samplePrepare())
+	mustLaunch(t, s, id)
+
+	_, err := s.Return("ses_o", id, "partial", "", "", []ReturnCheck{
+		{Check: "grep de los ajustes", Observed: "5 ajustes"},
+		{Check: "wc -l", Observed: "docs/runner/PRD.md\nSe revisó el fichero y quedó listo."},
+	})
+	var field *FieldError
+	if !errors.As(err, &field) || field.Field != "checks" {
+		t.Fatalf("anáfora tras una ruta en otra línea = %v", err)
+	}
+	if !strings.Contains(field.Reason, "checks[1] línea 2") || !strings.Contains(field.Reason, "«el fichero»") {
+		t.Fatalf("el rechazo no ubica la línea: %q", field.Reason)
+	}
+	if strings.Contains(field.Reason, "quedó listo") {
+		t.Fatalf("el rechazo expone el resultado observado: %q", field.Reason)
+	}
+
+	if _, err := s.Return("ses_o", id, "completed", "", "", []ReturnCheck{
+		{Check: "grep de los ajustes", Observed: "5 ajustes"},
+		{Check: "wc -l", Observed: "docs/runner/PRD.md: se revisó el fichero y quedó listo."},
+	}); err != nil {
+		t.Fatalf("la ruta en la misma línea debía aceptarse: %v", err)
+	}
+}
+
 func TestDeckCompletedWithPendingsIsInvalid(t *testing.T) {
 	s := openTemp(t)
 	id, _ := mustPrepare(t, s, samplePrepare())
@@ -229,6 +344,87 @@ func TestDeckCompletedWithPendingsIsInvalid(t *testing.T) {
 	var field *FieldError
 	if !errors.As(err, &field) || !strings.Contains(field.Reason, "completed") {
 		t.Fatalf("completed con fallos = %v", err)
+	}
+}
+
+func TestDeckCompletedRejectionWithFailureDoesNotEchoTheReason(t *testing.T) {
+	s := openTemp(t)
+	id, _ := mustPrepare(t, s, PrepareInput{Agent: "general", Goal: "Verificar el paquete",
+		Scope: []string{"runner-go"}, Checks: []string{"go test ./..."}, Criteria: "la suite pasa"})
+	mustLaunch(t, s, id)
+
+	const privado = "DATO-SINTETICO-PRIVADO"
+	_, err := s.Return("ses_o", id, "completed", "", "", []ReturnCheck{
+		{Check: "go test ./...", Failed: privado},
+	})
+	var field *FieldError
+	if !errors.As(err, &field) || field.Field != "checks" {
+		t.Fatalf("completed con fallo = %v", err)
+	}
+	if !strings.Contains(field.Reason, "go test ./...") || !strings.Contains(field.Reason, "fall") {
+		t.Fatalf("el rechazo no identifica la comprobación pendiente: %q", field.Reason)
+	}
+	if strings.Contains(field.Reason, privado) {
+		t.Fatalf("el rechazo expone el motivo del fallo: %q", field.Reason)
+	}
+	var state string
+	if err := s.db.QueryRow("SELECT state FROM delegations WHERE id = ?", id).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	var returns int
+	if err := s.db.QueryRow("SELECT count(*) FROM delegation_returns WHERE delegation_id = ?", id).Scan(&returns); err != nil {
+		t.Fatal(err)
+	}
+	if state != ledger.StateLaunched || returns != 0 {
+		t.Fatalf("el rechazo alteró el estado: %s con %d retornos", state, returns)
+	}
+}
+
+func TestDeckCompletedRejectionKeepsRetainedFailureAndRecovers(t *testing.T) {
+	s := openTemp(t)
+	id, _ := mustPrepare(t, s, PrepareInput{Agent: "general", Goal: "Verificar el paquete",
+		Scope: []string{"runner-go"}, Checks: []string{"go test ./..."}, Criteria: "la suite pasa"})
+	mustLaunch(t, s, id)
+
+	const privado = "FALLO-RETENIDO-PRIVADO"
+	partial := mustReturn(t, s, id, "partial", "", []ReturnCheck{
+		{Check: "go test ./...", Failed: privado},
+	})
+	pendings := partial["pendientes"].([]any)
+	if len(pendings) != 1 || !strings.Contains(pendings[0].(string), privado) {
+		t.Fatalf("el partial aceptado no conserva el motivo: %v", pendings)
+	}
+	classes := partial["checks"].([]any)
+	if len(classes) != 1 || classes[0].(map[string]any)["state"] != CheckFailed ||
+		classes[0].(map[string]any)["observed"] != privado {
+		t.Fatalf("el partial aceptado no conserva la clasificación: %v", classes)
+	}
+
+	_, err := s.Return("ses_o", id, "completed", "", "", nil)
+	var field *FieldError
+	if !errors.As(err, &field) || field.Field != "checks" {
+		t.Fatalf("completed con fallo retenido = %v", err)
+	}
+	if !strings.Contains(field.Reason, "go test ./...") || strings.Contains(field.Reason, privado) {
+		t.Fatalf("el rechazo no identifica sin ecoar el fallo retenido: %q", field.Reason)
+	}
+	var state string
+	if err := s.db.QueryRow("SELECT state FROM delegations WHERE id = ?", id).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	var returns int
+	if err := s.db.QueryRow("SELECT count(*) FROM delegation_returns WHERE delegation_id = ?", id).Scan(&returns); err != nil {
+		t.Fatal(err)
+	}
+	if state != ledger.StateReturned || returns != 1 {
+		t.Fatalf("el rechazo alteró el estado retenido: %s con %d retornos", state, returns)
+	}
+
+	recovered := mustReturn(t, s, id, "completed", "", []ReturnCheck{
+		{Check: "go test ./...", Observed: "ok"},
+	})
+	if recovered["returns"] != float64(2) || len(recovered["pendientes"].([]any)) != 0 {
+		t.Fatalf("la recuperación = %v", recovered)
 	}
 }
 

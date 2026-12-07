@@ -131,9 +131,14 @@ ser una introducción a la orquestación en general.
   permite revertir al formato del runner retirado sin pérdida. Requisitos y garantías:
   `docs/runner/PRD.md` R2 y `docs/runner/DESIGN.md` §4 y §6; no se duplican aquí.
 - R12. La validación del informe de retorno es lógica interna de la operación
-  `deck_return`, no una invocación aparte: exige `status` único y válido, una línea por
-  comprobación esperada y ninguna referencia indefinida, conserva la evidencia y devuelve
-  los pendientes. La verdad y la cobertura siguen siendo juicio del orquestador. Reglas y
+  `deck_return`, no una invocación aparte: exige `status` único y válido, una
+  entrada por comprobación esperada pendiente —todas en el primer retorno; una
+  corrección puede omitir las ya informadas— y ninguna de las referencias
+  indefinidas que reconoce su heurística, conserva la evidencia de las versiones
+  anteriores y devuelve los pendientes. El rechazo de una referencia ambigua
+  localiza la comprobación (`checks[i]` con su línea) o la línea de `risks` sin
+  repetir el resultado observado, y los valores de `checks` y `risks` no se
+  ecoan. La verdad y la cobertura siguen siendo juicio del orquestador. Reglas y
   criterio: `docs/runner/PRD.md` R3.
 - R14. El runner permite recorrer solo las fases que aportan, con la operación
   `phase_skip` de su catálogo AIF: solo hacia una fase posterior, con al menos una fase
