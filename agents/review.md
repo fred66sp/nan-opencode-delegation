@@ -1,7 +1,7 @@
 ---
 description: Revisa un cambio contra su criterio sin modificarlo
 mode: subagent
-model: nan/glm5.3-flash#xhigh
+model: subq/subq-savant-1.4#max
 steps: 12
 permissions:
   - action: skill

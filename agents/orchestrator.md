@@ -1,7 +1,7 @@
 ---
 description: Planifica, delega y verifica; único que cierra el trabajo
 mode: primary
-model: nan/glm5.3-flash#high
+model: subq/subq-savant-1.4#high
 steps: 60
 permissions:
   - action: subagent

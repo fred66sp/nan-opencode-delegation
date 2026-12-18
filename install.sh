@@ -298,8 +298,8 @@ if isinstance(old, dict):
 elif old is not None:
     print("Aviso: la clave obsoleta 'agent' no es un objeto; no se migra.")
 
-agents["explore"] = {"model": {"providerID": "nan", "model": "glm5.3-flash", "variant": "low"}, "permissions": [{"action": "skill", "resource": "*", "effect": "deny"}]}
-agents["general"] = {"model": {"providerID": "nan", "model": "deepseek-v4-flash", "variant": "high"}, "permissions": [{"action": "skill", "resource": "*", "effect": "deny"}]}
+agents["explore"] = {"model": {"providerID": "deepseek", "model": "deepseek-flash", "variant": "low"}, "permissions": [{"action": "skill", "resource": "*", "effect": "deny"}]}
+agents["general"] = {"model": {"providerID": "deepseek", "model": "deepseek-flash", "variant": "high"}, "permissions": [{"action": "skill", "resource": "*", "effect": "deny"}]}
 
 perms = data.get("permissions")
 legacy = {"action": "tasks_*", "resource": "*", "effect": "deny"}
@@ -331,17 +331,17 @@ PY
   cat <<'EOF'
 
   "agents": {
-    "explore": { "model": { "providerID": "nan", "model": "glm5.3-flash", "variant": "low" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },
-    "general": { "model": { "providerID": "nan", "model": "deepseek-v4-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }
+    "explore": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "low" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },
+    "general": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }
   }
 EOF
   fi
 fi
 
 echo ""
-echo "Siguiente paso, si el proveedor nan no está autenticado en esta máquina:"
-echo "  opencode auth login        # elige el proveedor NaN y pega su API key"
+echo "Siguiente paso, si los proveedores SubQ o DeepSeek no están autenticados en esta máquina:"
+echo "  opencode auth login        # elige el proveedor (SubQ o DeepSeek) y pega su API key"
 echo ""
 echo "Comprobación:"
-echo "  opencode models | grep 'nan/'"
+echo "  opencode models | grep -E 'subq/|deepseek/'"
 echo "  opencode api get /api/agent | grep -E 'orchestrator|verify|review|docs|ui'"

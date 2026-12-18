@@ -1,7 +1,7 @@
 ---
 description: Actualiza documentación y CHANGELOG dentro de su perímetro
 mode: subagent
-model: nan/deepseek-v4-flash#medium
+model: deepseek/deepseek-flash#high
 steps: 32
 permissions:
   - action: skill

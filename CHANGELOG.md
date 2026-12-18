@@ -66,6 +66,12 @@ al publicar; la historia de cada cambio, commit a commit, vive en Git.
   una segunda pasada obligatoria. Validación replicando el método smoke de tk-280 sobre un
   repo desechable con un defecto que la suite existente no revela.
 
+- El reparto de modelos deja de depender de la suscripción `nan`: `orchestrator`, `review`
+  y `verify` usan `subq/subq-savant-1.4` (`#high`, `#max` y `#high`) y `docs`, `ui`,
+  `explore` y `general` usan `deepseek/deepseek-flash` (`#high`, salvo `explore` con
+  `#low`). Instaladores, configuración de referencia, README y guía web quedan alineados;
+  los registros históricos de evaluación conservan los modelos con los que se midieron.
+
 ### Corregido
 
 - El validador del retorno separa el `:` dentro del comando (`npm run test:unit`) del

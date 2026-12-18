@@ -1,7 +1,7 @@
 ---
 description: Verifica la interfaz con navegador; pide permiso para Playwright
 mode: subagent
-model: nan/mimo-v2.6-flash#medium
+model: deepseek/deepseek-flash#high
 steps: 20
 permissions:
   - action: skill

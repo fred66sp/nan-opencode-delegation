@@ -309,8 +309,8 @@ else {
             Write-Host "Aviso: la clave obsoleta 'agent' no es un objeto; no se migra."
         }
         foreach ($pair in @(
-            @{ Name = 'explore'; Model = [pscustomobject]@{ providerID = 'nan'; model = 'glm5.3-flash'; variant = 'low' } },
-            @{ Name = 'general'; Model = [pscustomobject]@{ providerID = 'nan'; model = 'deepseek-v4-flash'; variant = 'high' } }
+            @{ Name = 'explore'; Model = [pscustomobject]@{ providerID = 'deepseek'; model = 'deepseek-flash'; variant = 'low' } },
+            @{ Name = 'general'; Model = [pscustomobject]@{ providerID = 'deepseek'; model = 'deepseek-flash'; variant = 'high' } }
         )) {
             $entry = [pscustomobject]@{ model = $pair.Model; permissions = @([pscustomobject]@{ action = 'skill'; resource = '*'; effect = 'deny' }) }
             if ($agents.PSObject.Properties[$pair.Name]) { $agents.($pair.Name) = $entry }
@@ -353,16 +353,16 @@ else {
         Write-Host "Copia previa en $backup. Anade a mano este bloque dentro del objeto raiz:"
         Write-Host ''
         Write-Host '  "agents": {'
-        Write-Host '    "explore": { "model": { "providerID": "nan", "model": "glm5.3-flash", "variant": "low" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },'
-        Write-Host '    "general": { "model": { "providerID": "nan", "model": "deepseek-v4-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }'
+        Write-Host '    "explore": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "low" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },'
+        Write-Host '    "general": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }'
         Write-Host '  }'
     }
 }
 
 Write-Host ''
-Write-Host 'Siguiente paso, si el proveedor nan no esta autenticado en esta maquina:'
-Write-Host '  opencode auth login        # elige el proveedor NaN y pega su API key'
+Write-Host 'Siguiente paso, si los proveedores SubQ o DeepSeek no estan autenticados en esta maquina:'
+Write-Host '  opencode auth login        # elige el proveedor (SubQ o DeepSeek) y pega su API key'
 Write-Host ''
 Write-Host 'Comprobacion:'
-Write-Host "  opencode models | Select-String 'nan/'"
+Write-Host "  opencode models | Select-String 'subq/|deepseek/'"
 Write-Host "  opencode api get /api/agent | Select-String 'orchestrator|verify|review|docs|ui'"
