@@ -15,3 +15,4 @@ decisiones.
 ## ADR
 
 - [ADR-001: No reabrir una tarea cerrada sin autorización explícita](001-no-reabrir-una-tarea-cerrada-sin-autorizacion-explicita.md) (accepted, 2026-11-18)
+- [ADR-002: Adoptar el patrón LLM Council solo en decisiones costosas de revertir y sin comprobación determinista](002-adoptar-el-patron-llm-council-solo-en-decisiones-costosas-de-revertir-y-sin-comprobacion-determinista.md) (accepted, 2026-12-20)
