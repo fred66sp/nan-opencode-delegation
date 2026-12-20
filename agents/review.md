@@ -1,7 +1,7 @@
 ---
 description: Revisa un cambio contra su criterio sin modificarlo
 mode: subagent
-model: subq/subq-savant-1.4#max
+model: opencode-go/glm-5.3-fast#max
 steps: 12
 permissions:
   - action: skill

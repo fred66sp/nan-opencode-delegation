@@ -26,6 +26,11 @@ al publicar; la historia de cada cambio, commit a commit, vive en Git.
 
 ### Cambiado
 
+- Los agentes del paquete pasan a modelos de OpenCode Go (`opencode-go/*`): el orquestador
+  usa `subq-savant-1.4-free` mientras siga disponible, la revisión `glm-5.3-fast`, la
+  verificación `glm-5.3-flash` y el trabajo general `deepseek-v4.1-flash`. La asignación,
+  sus respaldos y su revisión mensual se documentan en `docs/MODELS.md`.
+
 - El runner del orquestador sustituye la herramienta Python por un binario Go
   (`runner-go/`, `orchestrator-runner`), con AIF como interfaz nativa y SQLite como
   persistencia. `runner start` reúne memoria, tablero, Git, fase y pendientes en una

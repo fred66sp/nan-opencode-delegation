@@ -309,8 +309,8 @@ else {
             Write-Host "Aviso: la clave obsoleta 'agent' no es un objeto; no se migra."
         }
         foreach ($pair in @(
-            @{ Name = 'explore'; Model = [pscustomobject]@{ providerID = 'deepseek'; model = 'deepseek-flash'; variant = 'low' } },
-            @{ Name = 'general'; Model = [pscustomobject]@{ providerID = 'deepseek'; model = 'deepseek-flash'; variant = 'high' } }
+            @{ Name = 'explore'; Model = [pscustomobject]@{ providerID = 'opencode-go'; model = 'hy4-flash'; variant = 'none' } },
+            @{ Name = 'general'; Model = [pscustomobject]@{ providerID = 'opencode-go'; model = 'deepseek-v4.1-flash'; variant = 'high' } }
         )) {
             $entry = [pscustomobject]@{ model = $pair.Model; permissions = @([pscustomobject]@{ action = 'skill'; resource = '*'; effect = 'deny' }) }
             if ($agents.PSObject.Properties[$pair.Name]) { $agents.($pair.Name) = $entry }
@@ -353,8 +353,8 @@ else {
         Write-Host "Copia previa en $backup. Anade a mano este bloque dentro del objeto raiz:"
         Write-Host ''
         Write-Host '  "agents": {'
-        Write-Host '    "explore": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "low" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },'
-        Write-Host '    "general": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }'
+        Write-Host '    "explore": { "model": { "providerID": "opencode-go", "model": "hy4-flash", "variant": "none" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },'
+        Write-Host '    "general": { "model": { "providerID": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }'
         Write-Host '  }'
     }
 }
@@ -364,5 +364,5 @@ Write-Host 'Siguiente paso, si los proveedores SubQ o DeepSeek no estan autentic
 Write-Host '  opencode auth login        # elige el proveedor (SubQ o DeepSeek) y pega su API key'
 Write-Host ''
 Write-Host 'Comprobacion:'
-Write-Host "  opencode models | Select-String 'subq/|deepseek/'"
+Write-Host "  opencode models | Select-String 'opencode-go/'"
 Write-Host "  opencode api get /api/agent | Select-String 'orchestrator|verify|review|docs|ui'"

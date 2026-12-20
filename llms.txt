@@ -7,6 +7,7 @@
 - [Guía completa de la orquestación](docs/web/index.html) — ábrela servida con ./serve-web.sh
 - [README del paquete](README.md)
 - [PRD del paquete](docs/PRD.md)
+- [Asignación de modelos y suscripción Go](docs/MODELS.md)
 - [Política Git y contribución](CONTRIBUTING.md)
 - [Registro de cambios](CHANGELOG.md)
 - [Mapa del repositorio para agentes](AGENTS.md)

@@ -93,12 +93,12 @@ A mano: copia los ficheros de `agents/` a `~/.config/opencode/agents/`, coloca a
 
 ```jsonc
 "agents": {
-  "explore": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "low" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },
-  "general": { "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }
+  "explore": { "model": { "providerID": "opencode-go", "model": "hy4-flash", "variant": "none" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },
+  "general": { "model": { "providerID": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }
 }
 ```
 
-Un detalle que importa: en el frontmatter de los agentes en Markdown, el modelo lleva la variante con `#` (`subq/subq-savant-1.4#high`). En `agents`, la variante va en el objeto `model` (`providerID`, `model`, `variant`) o en el string `deepseek/deepseek-flash#low`; no hay campo `variant` suelto. `agent` en singular está obsoleto; el instalador escribe en `agents` y migra ahí los overrides `explore` y `general`, conservando el resto de claves.
+Un detalle que importa: en el frontmatter de los agentes en Markdown, el modelo lleva la variante con `#` (`opencode-go/subq-savant-1.4-free#high`). En `agents`, la variante va en el objeto `model` (`providerID`, `model`, `variant`) o en el string `opencode-go/hy4-flash#none`; no hay campo `variant` suelto. `agent` en singular está obsoleto; el instalador escribe en `agents` y migra ahí los overrides `explore` y `general`, conservando el resto de claves.
 
 El tablero no lleva intermediario: el orquestador ejecuta sus operaciones por AIF, el subcomando autodescriptivo del tablero (`tasks-ai aif`), y lo que AIF no cubre —los ADR (`adr create/edit/import/export`) y el catálogo de etiquetas (`tag create/edit/delete`)— va por la CLI `tasks-ai` —o `.tasks-ai/bin/tasks-ai` si no está en el PATH—, igual que las lecturas.
 
@@ -107,11 +107,11 @@ El reparto de skills también va por `permissions`: los subagentes, y `explore` 
 ## Verificación
 
 ```sh
-opencode models | grep -E 'subq/|deepseek/'
+opencode models | grep -E 'opencode-go/'
 opencode api get /api/agent | grep -E 'orchestrator|verify|review|docs|ui'
 ```
 
-La primera orden confirma que la máquina ve los modelos de `subq/` y `deepseek/`; la segunda, que los agentes están cargados. OpenCode recarga la configuración al guardarla: no hace falta reiniciar.
+La primera orden confirma que la máquina ve los modelos de `opencode-go/`; la segunda, que los agentes están cargados. OpenCode recarga la configuración al guardarla: no hace falta reiniciar.
 
 ## El reparto de modelos
 
@@ -119,15 +119,15 @@ El frontmatter de `agents/` es la fuente canónica de modelos, pasos y permisos;
 
 | Agente | Modo | Modelo | Variante | Pasos | Permisos |
 |---|---|---|---|---|---|
-| `orchestrator` | primary | `subq/subq-savant-1.4` | high | 60 | Lanza solo los subagentes que declara su frontmatter: `explore`, `general`, `verify`, `review`, `docs` y `ui` |
-| `verify` | subagent | `subq/subq-savant-1.4` | high | 12 | Sin editar; shell con lista de prefijos |
-| `review` | subagent | `subq/subq-savant-1.4` | max | 12 | Sin editar; shell abierto |
-| `docs` | subagent | `deepseek/deepseek-flash` | high | 32 | Edición solo Markdown, `docs/` y `CHANGELOG`; shell abierto (el prompt le prohíbe código) |
-| `ui` | subagent | `deepseek/deepseek-flash` | high | 20 | Edición permitida; Playwright con permiso `ask`; `npm run` y `pnpm` abiertos |
-| `explore` | integrado | `deepseek/deepseek-flash` | low | — | Solo configuración |
-| `general` | integrado | `deepseek/deepseek-flash` | high | — | Solo configuración |
+| `orchestrator` | primary | `opencode-go/subq-savant-1.4-free` | high | 60 | Lanza solo los subagentes que declara su frontmatter: `explore`, `general`, `verify`, `review`, `docs` y `ui` |
+| `verify` | subagent | `opencode-go/glm-5.3-flash` | high | 12 | Sin editar; shell con lista de prefijos |
+| `review` | subagent | `opencode-go/glm-5.3-fast` | max | 12 | Sin editar; shell abierto |
+| `docs` | subagent | `opencode-go/deepseek-v4.1-flash` | high | 32 | Edición solo Markdown, `docs/` y `CHANGELOG`; shell abierto (el prompt le prohíbe código) |
+| `ui` | subagent | `opencode-go/deepseek-v4.1-flash` | high | 20 | Edición permitida; Playwright con permiso `ask`; `npm run` y `pnpm` abiertos |
+| `explore` | integrado | `opencode-go/hy4-flash` | none | — | Solo configuración |
+| `general` | integrado | `opencode-go/deepseek-v4.1-flash` | high | — | Solo configuración |
 
-La comparación de los dos modelos como agente de trabajo —`glm5.3-flash` frente a `deepseek-v4-flash`— se hizo con tres proyectos y tres tareas por proyecto, y dio 9 de 9 comprobaciones en verde con los dos y cero regresiones, con medias de 47,6 s para `glm5.3-flash` frente a 32,0 s para `deepseek-v4-flash`; ese es el dato que sostiene el modelo de `general`. El banco de pruebas no se conserva en el repositorio, así que la medición no es reproducible desde aquí.
+La asignación vigente, su justificación, los respaldos y la revisión mensual viven en [docs/MODELS.md](docs/MODELS.md); esta tabla solo la resume. La comparación anterior entre `glm5.3-flash` y `deepseek-v4-flash` no es reproducible desde aquí y ya no sostiene el modelo de `general`.
 
 ## Servidor y visor
 

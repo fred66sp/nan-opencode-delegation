@@ -2,11 +2,11 @@
   "$schema": "https://opencode.ai/config.json",
   "agents": {
     "explore": {
-      "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "low" },
+      "model": { "providerID": "opencode-go", "model": "hy4-flash", "variant": "none" },
       "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ]
     },
     "general": {
-      "model": { "providerID": "deepseek", "model": "deepseek-flash", "variant": "high" },
+      "model": { "providerID": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "high" },
       "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ]
     }
   }

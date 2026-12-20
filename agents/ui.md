@@ -1,7 +1,7 @@
 ---
 description: Verifica la interfaz con navegador; pide permiso para Playwright
 mode: subagent
-model: deepseek/deepseek-flash#high
+model: opencode-go/deepseek-v4.1-flash#high
 steps: 20
 permissions:
   - action: skill

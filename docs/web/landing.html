@@ -433,7 +433,7 @@
             <strong>orchestrator</strong>
             <span class="tag">primario</span>
           </div>
-          <p class="gate-meta">subq/subq-savant-1.4 · high · 60 pasos</p>
+          <p class="gate-meta">opencode-go/subq-savant-1.4-free · high · 60 pasos</p>
           <p class="gate-verbs">clasifica · delega · verifica · cierra</p>
         </div>
         <div class="rail" aria-hidden="true"><span>subagent · lo decide el padre</span></div>
@@ -446,12 +446,12 @@
           <li>
             <span class="g-name">review</span>
             <span class="chip">sin editar</span>
-            <span class="g-meta">glm5.3-flash#xhigh · 12 pasos</span>
+            <span class="g-meta">glm-5.3-fast#max · 12 pasos</span>
           </li>
           <li>
             <span class="g-name">docs</span>
             <span class="chip chip--md">solo .md</span>
-            <span class="g-meta">deepseek-v4-flash#medium · 20 pasos</span>
+            <span class="g-meta">deepseek-v4.1-flash#high · 20 pasos</span>
           </li>
           <li>
             <span class="g-name">ui</span>
@@ -474,7 +474,7 @@
       <div class="card">
         <h3>Orquestador primario</h3>
         <p>Clasifica la petición, delega el trabajo sustancial, verifica el retorno y es el único que cierra.</p>
-        <span class="mono">subq/subq-savant-1.4#high · 60 pasos</span>
+        <span class="mono">opencode-go/subq-savant-1.4-free#high · 60 pasos</span>
       </div>
       <div class="card">
         <h3>Cuatro subagentes</h3>
@@ -525,37 +525,37 @@
       <ul class="roster">
         <li class="roster-row">
           <span class="r-agent"><code>orchestrator</code><em class="r-kind">primario</em></span>
-          <span class="r-model">subq/subq-savant-1.4#high · 60 pasos</span>
+          <span class="r-model">opencode-go/subq-savant-1.4-free#high · 60 pasos</span>
           <span class="r-bound">Planifica, delega y verifica: el único que cierra.</span>
         </li>
         <li class="roster-row">
           <span class="r-agent"><code>verify</code><em class="r-kind">subagente</em></span>
-          <span class="r-model">subq/subq-savant-1.4#high · 12 pasos</span>
+          <span class="r-model">opencode-go/glm-5.3-flash#high · 12 pasos</span>
           <span class="r-bound">Ejecuta las comprobaciones y devuelve evidencia. No edita.</span>
         </li>
         <li class="roster-row">
           <span class="r-agent"><code>review</code><em class="r-kind">subagente</em></span>
-          <span class="r-model">subq/subq-savant-1.4#max · 12 pasos</span>
+          <span class="r-model">opencode-go/glm-5.3-fast#max · 12 pasos</span>
           <span class="r-bound">Hallazgos con fichero y línea contra el criterio. No edita.</span>
         </li>
         <li class="roster-row">
           <span class="r-agent"><code>docs</code><em class="r-kind">subagente</em></span>
-          <span class="r-model">deepseek/deepseek-flash#high · 20 pasos</span>
+          <span class="r-model">opencode-go/deepseek-v4.1-flash#high · 20 pasos</span>
           <span class="r-bound">Escribe Markdown, <code>docs/</code> y CHANGELOG. Nada de código.</span>
         </li>
         <li class="roster-row">
           <span class="r-agent"><code>ui</code><em class="r-kind">subagente</em></span>
-          <span class="r-model">deepseek/deepseek-flash#high · 20 pasos</span>
+          <span class="r-model">opencode-go/deepseek-v4.1-flash#high · 20 pasos</span>
           <span class="r-bound">Recorre el navegador; Playwright pide permiso antes de cargar.</span>
         </li>
         <li class="roster-row">
           <span class="r-agent"><code>explore</code><em class="r-kind">integrado</em></span>
-          <span class="r-model">deepseek/deepseek-flash#low · sin límite</span>
+          <span class="r-model">opencode-go/hy4-flash#none · sin límite</span>
           <span class="r-bound">Mapa de contexto acotado. No edita por diseño.</span>
         </li>
         <li class="roster-row">
           <span class="r-agent"><code>general</code><em class="r-kind">integrado</em></span>
-          <span class="r-model">deepseek/deepseek-flash#high · sin límite</span>
+          <span class="r-model">opencode-go/deepseek-v4.1-flash#high · sin límite</span>
           <span class="r-bound">El destino del trabajo sustancial que se delega.</span>
         </li>
       </ul>

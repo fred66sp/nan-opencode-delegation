@@ -1,7 +1,7 @@
 ---
 description: Verifica cambios: contraste con el criterio, análisis crítico y evidencia de las comprobaciones
 mode: subagent
-model: subq/subq-savant-1.4#high
+model: opencode-go/glm-5.3-flash#high
 steps: 12
 permissions:
   - action: skill
