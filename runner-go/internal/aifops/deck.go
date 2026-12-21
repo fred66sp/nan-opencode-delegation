@@ -24,6 +24,7 @@ func deckOperations(o *Ops) []*aif.Operation {
 				{Name: "checks", Required: true, Type: "array", Description: "Comprobaciones esperadas, en orden; se recomienda que el retorno las cite literalmente."},
 				{Name: "criteria", Required: true, Type: "string", Description: "Criterio de aceptación del encargo."},
 				{Name: "task", Type: "string", Description: "Tarea del tablero a la que sirve, si existe."},
+				{Name: "model", Type: "string", Description: "Modelo que ejecuta el encargo (proveedor/modelo#variante), si se conoce al prepararlo; es metadato, no entra en la huella."},
 				requestIDField,
 				sessionField,
 			},
@@ -108,6 +109,7 @@ func (o *Ops) prepare(input map[string]json.RawMessage) (json.RawMessage, error)
 	}
 	out, err := o.store.Prepare(session(input, o.session), text(input, "request_id"), store.PrepareInput{
 		Agent:    text(input, "agent"),
+		Model:    text(input, "model"),
 		Task:     text(input, "task"),
 		Goal:     goal,
 		Scope:    scope,

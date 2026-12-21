@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -45,6 +46,38 @@ func mustReturn(t *testing.T, s *Store, id, status, risks string, checks []Retur
 		t.Fatalf("Return %s: %v", status, err)
 	}
 	return outcomeOf(t, raw)
+}
+
+// El modelo es metadato de ejecución: se registra y se proyecta, pero no entra
+// en la huella, así que otro modelo no desbloquea un duplicado abierto.
+func TestModelIsMetadataNotFingerprint(t *testing.T) {
+	s := openTemp(t)
+	first := "opencode-go/deepseek-v4.1-flash#high"
+	in := samplePrepare()
+	in.Model = first
+	id, fingerprint := mustPrepare(t, s, in)
+	in.Model = "sakana/fugu-max-v2"
+	_, err := s.Prepare("ses_o", "", in)
+	var dup *DuplicateError
+	if !errors.As(err, &dup) || dup.ID != id {
+		t.Fatalf("el modelo no debe cambiar la identidad del encargo: err = %v", err)
+	}
+	raw, err := s.ListProjection("all")
+	if err != nil {
+		t.Fatalf("ListProjection: %v", err)
+	}
+	var out struct {
+		Delegations []ledger.Delegation `json:"delegations"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("json: %v", err)
+	}
+	if len(out.Delegations) != 1 || out.Delegations[0].Model != first {
+		t.Fatalf("modelo registrado = %+v", out.Delegations)
+	}
+	if out.Delegations[0].Fingerprint != fingerprint {
+		t.Fatalf("huella = %s, esperada %s", out.Delegations[0].Fingerprint, fingerprint)
+	}
 }
 
 func TestDeckCycle(t *testing.T) {

@@ -126,7 +126,8 @@ ser una introducción a la orquestación en general.
 - R11. El registro de delegaciones lo lleva el runner Go como único escritor, en la base
   SQLite `.run/orchestrator.db` del proyecto: huella calculada sobre el contenido del
   encargo, bloqueo de duplicados en estado abierto, ciclo `deck_prepare`, `deck_launch`,
-  `deck_return`, `deck_close` y `deck_note`, y consulta `deck_list`. La migración importa
+  `deck_return`, `deck_close` y `deck_note`, y consulta `deck_list`. El modelo que ejecuta
+  cada encargo se registra como metadato de ejecución y no entra en la huella. La migración importa
   el estado y el registro de delegaciones anteriores una sola vez, y `export-legacy`
   permite revertir al formato del runner retirado sin pérdida. Requisitos y garantías:
   `docs/runner/PRD.md` R2 y `docs/runner/DESIGN.md` §4 y §6; no se duplican aquí.

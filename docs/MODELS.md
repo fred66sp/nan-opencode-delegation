@@ -99,6 +99,7 @@ Cada revisión recorre esta lista y actualiza la fecha y la tabla de este docume
    vigencia de SubQ Savant 1.4 Free.
 5. Comprobar que «Use balance» sigue apagado.
 6. Revisar si los respaldos (ChatGPT Plus, SubQ, DeepSeek) siguen activos y con qué saldo.
+7. Anotar la tabla por agente/modelo desde `deck_list` con `state: all` (encargos, aceptados, parciales y bloqueados) y usarla solo como indicio: con el volumen actual la muestra no demuestra causalidad.
 
 ## 7. Criterios de cambio
 
