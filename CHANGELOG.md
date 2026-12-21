@@ -24,7 +24,17 @@ al publicar; la historia de cada cambio, commit a commit, vive en Git.
   mostrar «consultando…», y deja de hacerlo al cerrarlo; `r` sigue disponible para forzar
   la consulta con ese aviso. Sigue siendo solo lectura.
 
+- El registro de delegaciones guarda el modelo que ejecutó cada encargo (`model`, opcional
+  en `deck_prepare`): es metadato de ejecución, se proyecta en `deck_list` y no entra en la
+  huella, así que no desbloquea duplicados. Las bases anteriores ganan la columna al abrirse
+  en modo escritura.
+
 ### Cambiado
+
+- `verify` recibe el modo de verificación: en independencia forma su juicio con el criterio,
+  el diff y los comandos, sin la narrativa del implementador; en eficiencia parte de la
+  evidencia ya ejecutada. El consejo de modelos corrige premisas contradichas sin descartar
+  disidencias y exige heterogeneidad real antes de convocarse.
 
 - Los agentes del paquete pasan a modelos de OpenCode Go (`opencode-go/*`): el orquestador
   usa `subq-savant-1.4-free` mientras siga disponible, la revisión `glm-5.3-fast`, la

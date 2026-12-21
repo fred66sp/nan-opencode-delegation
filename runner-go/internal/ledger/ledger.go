@@ -33,6 +33,7 @@ type Delegation struct {
 	ID                  string `json:"id"`
 	Fingerprint         string `json:"fingerprint"`
 	Agent               string `json:"agent"`
+	Model               string `json:"model,omitempty"`
 	Task                string `json:"task,omitempty"`
 	Goal                string `json:"goal,omitempty"`
 	State               string `json:"state"`

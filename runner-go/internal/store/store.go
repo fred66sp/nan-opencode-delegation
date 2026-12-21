@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS delegations (
 	id TEXT PRIMARY KEY,
 	fingerprint TEXT NOT NULL,
 	agent TEXT NOT NULL,
+	model TEXT NOT NULL DEFAULT '',
 	task TEXT NOT NULL DEFAULT '',
 	goal TEXT NOT NULL DEFAULT '',
 	scope TEXT NOT NULL DEFAULT '[]',
@@ -104,7 +105,7 @@ CREATE TABLE IF NOT EXISTS requests (
 	response TEXT NOT NULL,
 	created_at TEXT NOT NULL
 );
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 `
 
 // Open opens the project database. Creation is deferred to the first mutation:
@@ -152,16 +153,37 @@ func (s *Store) connect() error {
 			db.Close()
 			return nil
 		}
-	} else if _, err := db.Exec(schema); err != nil {
-		db.Close()
-		if isCorruption(err) {
-			s.corrupt = true
-			return nil
+	} else {
+		if _, err := db.Exec(schema); err != nil {
+			db.Close()
+			if isCorruption(err) {
+				s.corrupt = true
+				return nil
+			}
+			return err
 		}
-		return err
+		if err := migrateModel(db); err != nil {
+			db.Close()
+			return err
+		}
 	}
 	s.db = db
 	return nil
+}
+
+// migrateModel adds the model column to a ledger created before it existed.
+// Only the writable open migrates: a read-only open of an old file keeps its
+// schema and cannot query the column.
+func migrateModel(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow("SELECT count(*) FROM pragma_table_info('delegations') WHERE name = 'model'").Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	_, err := db.Exec("ALTER TABLE delegations ADD COLUMN model TEXT NOT NULL DEFAULT ''")
+	return err
 }
 
 func hasSchema(db *sql.DB) bool {
@@ -349,7 +371,7 @@ func (s *Store) OpenDelegations(limit int) ([]ledger.Delegation, error) {
 	if s.corrupt || s.db == nil {
 		return nil, nil
 	}
-	query := `SELECT id, fingerprint, agent, task, goal, state, COALESCE(outcome,''), COALESCE(prepared_phase,0),
+	query := `SELECT id, fingerprint, agent, model, task, goal, state, COALESCE(outcome,''), COALESCE(prepared_phase,0),
 		orchestrator_session, subagent_session, created_at, updated_at
 		FROM delegations WHERE state IN ('prepared','launched','returned') ORDER BY created_at, id`
 	if limit > 0 {
@@ -367,7 +389,7 @@ func scanDelegations(rows *sql.Rows) ([]ledger.Delegation, error) {
 	var out []ledger.Delegation
 	for rows.Next() {
 		var d ledger.Delegation
-		if err := rows.Scan(&d.ID, &d.Fingerprint, &d.Agent, &d.Task, &d.Goal, &d.State, &d.Outcome,
+		if err := rows.Scan(&d.ID, &d.Fingerprint, &d.Agent, &d.Model, &d.Task, &d.Goal, &d.State, &d.Outcome,
 			&d.PreparedPhase, &d.OrchestratorSession, &d.SubagentSession, &d.CreatedAt, &d.UpdatedAt); err != nil {
 			return nil, err
 		}

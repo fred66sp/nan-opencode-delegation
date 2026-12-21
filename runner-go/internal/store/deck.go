@@ -35,6 +35,7 @@ func (e *GuardError) Error() string {
 // PrepareInput is the content of one assignment; the fingerprint covers it all.
 type PrepareInput struct {
 	Agent    string
+	Model    string
 	Task     string
 	Goal     string
 	Scope    []string
@@ -115,10 +116,10 @@ type row struct {
 
 func loadDelegation(tx *sql.Tx, id string) (*row, error) {
 	var r row
-	err := tx.QueryRow(`SELECT id, fingerprint, agent, task, goal, scope, checks, criteria, state,
+	err := tx.QueryRow(`SELECT id, fingerprint, agent, model, task, goal, scope, checks, criteria, state,
 		COALESCE(outcome,''), COALESCE(prepared_phase,0), orchestrator_session, subagent_session, observed,
 		created_at, updated_at FROM delegations WHERE id = ?`, id).Scan(
-		&r.ID, &r.Fingerprint, &r.Agent, &r.Task, &r.Goal, &r.Scope, &r.Checks, &r.Criteria,
+		&r.ID, &r.Fingerprint, &r.Agent, &r.Model, &r.Task, &r.Goal, &r.Scope, &r.Checks, &r.Criteria,
 		&r.State, &r.Outcome, &r.PreparedPhase, &r.OrchestratorSession, &r.SubagentSession,
 		&r.Observed, &r.CreatedAt, &r.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -165,10 +166,10 @@ func (s *Store) Prepare(session, requestID string, in PrepareInput) (json.RawMes
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(`INSERT INTO delegations(id, fingerprint, agent, task, goal, scope, checks,
+		if _, err := tx.Exec(`INSERT INTO delegations(id, fingerprint, agent, model, task, goal, scope, checks,
 			criteria, state, prepared_phase, orchestrator_session, created_at, updated_at)
-			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-			id, fingerprint, in.Agent, in.Task, in.Goal, string(scope), string(checks), in.Criteria,
+			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			id, fingerprint, in.Agent, in.Model, in.Task, in.Goal, string(scope), string(checks), in.Criteria,
 			ledger.StatePrepared, current, session, now(), now()); err != nil {
 			return nil, err
 		}
@@ -391,7 +392,7 @@ func (s *Store) ListProjection(filter string) (json.RawMessage, error) {
 	case "all":
 		where = "1 = 1"
 	}
-	rows, err := s.db.Query(`SELECT id, fingerprint, agent, task, goal, state, COALESCE(outcome,''),
+	rows, err := s.db.Query(`SELECT id, fingerprint, agent, model, task, goal, state, COALESCE(outcome,''),
 		COALESCE(prepared_phase,0), orchestrator_session, subagent_session, created_at, updated_at
 		FROM delegations WHERE ` + where + ` ORDER BY created_at, id`)
 	if err != nil {
