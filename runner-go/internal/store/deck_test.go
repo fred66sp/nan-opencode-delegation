@@ -1,6 +1,7 @@
 package store
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -77,6 +78,53 @@ func TestModelIsMetadataNotFingerprint(t *testing.T) {
 	}
 	if out.Delegations[0].Fingerprint != fingerprint {
 		t.Fatalf("huella = %s, esperada %s", out.Delegations[0].Fingerprint, fingerprint)
+	}
+	open, err := s.OpenDelegations(10)
+	if err != nil {
+		t.Fatalf("OpenDelegations: %v", err)
+	}
+	if len(open) != 1 || open[0].Model != first {
+		t.Fatalf("OpenDelegations modelo = %+v", open)
+	}
+}
+
+// Un ledger anterior a la columna model se abre sin perder filas y gana la
+// columna vacía; la segunda apertura no repite el ALTER.
+func TestModelColumnMigratesAnOldLedger(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, ".run", "orchestrator.db")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`CREATE TABLE delegations (
+		id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, agent TEXT NOT NULL,
+		task TEXT NOT NULL DEFAULT '', goal TEXT NOT NULL DEFAULT '', scope TEXT NOT NULL DEFAULT '[]',
+		checks TEXT NOT NULL DEFAULT '[]', criteria TEXT NOT NULL DEFAULT '',
+		state TEXT NOT NULL, outcome TEXT, prepared_phase INTEGER,
+		orchestrator_session TEXT NOT NULL DEFAULT '', subagent_session TEXT NOT NULL DEFAULT '',
+		observed TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO delegations(id, fingerprint, agent, state, created_at, updated_at)
+		VALUES('x', 'f', 'general', 'prepared', 't', 't')`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	s, err := Open(root, true)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer s.Close()
+	var model string
+	if err := s.db.QueryRow("SELECT model FROM delegations WHERE id = 'x'").Scan(&model); err != nil {
+		t.Fatalf("model tras migrar: %v", err)
+	}
+	if model != "" {
+		t.Fatalf("model = %q, esperado vacío", model)
 	}
 }
 

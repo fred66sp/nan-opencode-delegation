@@ -371,7 +371,7 @@ func (s *Store) OpenDelegations(limit int) ([]ledger.Delegation, error) {
 	if s.corrupt || s.db == nil {
 		return nil, nil
 	}
-	query := `SELECT id, fingerprint, agent, task, goal, state, COALESCE(outcome,''), COALESCE(prepared_phase,0),
+	query := `SELECT id, fingerprint, agent, model, task, goal, state, COALESCE(outcome,''), COALESCE(prepared_phase,0),
 		orchestrator_session, subagent_session, created_at, updated_at
 		FROM delegations WHERE state IN ('prepared','launched','returned') ORDER BY created_at, id`
 	if limit > 0 {

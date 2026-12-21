@@ -166,6 +166,7 @@ var rescueColumns = []struct {
 	{"meta", []string{"key", "value"}},
 	{"sessions", []string{"session", "phase", "updated_at"}},
 	{"phase_evidence", []string{"id", "session", "phase", "text", "skip_to", "created_at"}},
+	// model no se rescata: la base dañada puede ser anterior a esa columna.
 	{"delegations", []string{"id", "fingerprint", "agent", "task", "goal", "scope", "checks", "criteria", "state", "outcome", "prepared_phase", "orchestrator_session", "subagent_session", "observed", "created_at", "updated_at"}},
 	{"delegation_returns", []string{"id", "delegation_id", "status", "checks", "risks", "created_at"}},
 	{"delegation_notes", []string{"id", "delegation_id", "text", "observed", "created_at"}},
