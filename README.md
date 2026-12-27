@@ -33,7 +33,7 @@ El orquestador trabaja con ODD (Organic Driven Development): clasifica el tamañ
 | `commands/odd-fix.md` | `~/.config/opencode/commands/odd-fix.md` | Comando nativo `/odd-fix`: selecciona al agente `orchestrator` en la sesión actual y le pasa la descripción del defecto en `$ARGUMENTS`; si falta, el agente la pide y no toca archivos |
 | `plugins/orchestrator-phase.ts` | `~/.config/opencode/plugins/orchestrator-phase.ts` | Plugin de servidor: inyecta en el system prompt de cada petición la fase actual del runner, su nombre y la evidencia que pide la transición para avanzar, solo cuando cambia la fase o hay avisos; sin registro en `cli.json` |
 | `plugins/orchestrator-status/` | `~/.config/opencode/cli-plugins/orchestrator-status/` registrado en `cli.json` | Plugin TUI: diálogo modal con scroll y la fase del orquestador, su operativa, sus advertencias y el historial de evidencias; se abre con `/orquestador` y se cierra con `esc` |
-| `config/opencode.jsonc` | `~/.config/opencode/opencode.jsonc` | Plantilla de configuración con los modelos de `explore` y `general` y su permiso `skill` denegado |
+| `config/opencode.jsonc` | `~/.config/opencode/opencode.jsonc` | Plantilla de configuración con el modelo y el agente por defecto, los modelos de `explore` y `general` y su permiso `skill` denegado |
 
 `orchestrator-runner aif` es la interfaz principal: descubre y ejecuta el catálogo —`phase_next`, `phase_skip`, `phase_reset`, `recover`, `deck_prepare`, `deck_launch`, `deck_return`, `deck_close`, `deck_note` y `deck_list`— con un envelope JSON por stdin y una respuesta por stdout. `start` presenta en una invocación memoria, tablero, Git, fase y pendientes, con degradación por sección; `--version` identifica el binario y `--json` responde en solo lectura a los plugins. El estado del proyecto vive en `.run/orchestrator.db` (SQLite): la primera mutación importa el estado y el registro de delegaciones anteriores y los archiva como `.migrated`; `recover` conserva lo rescatable y declara lo perdido, y `export-legacy` devuelve el estado al formato anterior para revertir sin perder trabajo.
 
@@ -92,13 +92,15 @@ El instalador resuelve todo desde su propia carpeta y el destino queda en el usu
 A mano: copia los ficheros de `agents/` a `~/.config/opencode/agents/`, coloca allí el binario `orchestrator-runner` —el instalador lo descarga de las GitHub Releases; compílalo con `cd runner-go && go build ./cmd/orchestrator-runner` si trabajas desde el repositorio—, enlaza el comando `runner` al binario en `~/.local/bin` (`ln -s ~/.config/opencode/agents/orchestrator-runner ~/.local/bin/runner`, o su equivalente en Windows), copia `commands/odd-fix.md` a `~/.config/opencode/commands/`, copia `plugins/orchestrator-phase.ts` a `~/.config/opencode/plugins/` —lo carga el servidor, así que no va en `cli.json`—, copia `plugins/orchestrator-status/` a `~/.config/opencode/cli-plugins/orchestrator-status/` y añade esa ruta a la clave `plugins` de tu `cli.json`. Después añade a tu `opencode.jsonc`, dentro del objeto raíz, estos bloques:
 
 ```jsonc
+"model": "opencode-go/deepseek-v4.1-flash",
+"default_agent": "orchestrator",
 "agents": {
   "explore": { "model": { "providerID": "opencode-go", "model": "hy4-flash", "variant": "none" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] },
   "general": { "model": { "providerID": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "high" }, "permissions": [ { "action": "skill", "resource": "*", "effect": "deny" } ] }
 }
 ```
 
-Un detalle que importa: en el frontmatter de los agentes en Markdown, el modelo lleva la variante con `#` (`opencode-go/subq-savant-1.4-free#high`). En `agents`, la variante va en el objeto `model` (`providerID`, `model`, `variant`) o en el string `opencode-go/hy4-flash#none`; no hay campo `variant` suelto. `agent` en singular está obsoleto; el instalador escribe en `agents` y migra ahí los overrides `explore` y `general`, conservando el resto de claves.
+Un detalle que importa: en el frontmatter de los agentes en Markdown, el modelo lleva la variante con `#` (`opencode-go/subq-savant-1.5#high`). En `agents`, la variante va en el objeto `model` (`providerID`, `model`, `variant`) o en el string `opencode-go/hy4-flash#none`; no hay campo `variant` suelto. `agent` en singular está obsoleto; el instalador escribe en `agents` y migra ahí los overrides `explore` y `general`, conservando el resto de claves.
 
 El tablero no lleva intermediario: el orquestador ejecuta sus operaciones por AIF, el subcomando autodescriptivo del tablero (`tasks-ai aif`), y lo que AIF no cubre —los ADR (`adr create/edit/import/export`) y el catálogo de etiquetas (`tag create/edit/delete`)— va por la CLI `tasks-ai` —o `.tasks-ai/bin/tasks-ai` si no está en el PATH—, igual que las lecturas.
 
@@ -119,7 +121,7 @@ El frontmatter de `agents/` es la fuente canónica de modelos, pasos y permisos;
 
 | Agente | Modo | Modelo | Variante | Pasos | Permisos |
 |---|---|---|---|---|---|
-| `orchestrator` | primary | `opencode-go/subq-savant-1.4-free` | high | 60 | Lanza solo los subagentes que declara su frontmatter: `explore`, `general`, `verify`, `review`, `docs` y `ui` |
+| `orchestrator` | primary | `opencode-go/subq-savant-1.5` | high | 60 | Lanza solo los subagentes que declara su frontmatter: `explore`, `general`, `verify`, `review`, `docs` y `ui` |
 | `verify` | subagent | `opencode-go/glm-5.3-flash` | high | 12 | Sin editar; shell con lista de prefijos |
 | `review` | subagent | `opencode-go/glm-5.3-fast` | max | 12 | Sin editar; shell abierto |
 | `docs` | subagent | `opencode-go/deepseek-v4.1-flash` | high | 32 | Edición solo Markdown, `docs/` y `CHANGELOG`; shell abierto (el prompt le prohíbe código) |

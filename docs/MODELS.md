@@ -1,7 +1,7 @@
 # Asignación de modelos y gestión de la suscripción OpenCode Go
 
-Estado: vigente · Última revisión: 2026-12-20 ·
-Próxima revisión: 2027-01-20 · Responsable: Alfredo
+Estado: vigente · Última revisión: 2026-12-27 ·
+Próxima revisión: 2027-01-27 · Responsable: Alfredo
 
 ## 1. Contexto
 
@@ -9,15 +9,19 @@ La suscripción vigente es **OpenCode Go** ($10/mes). No hay suscripción nan-bu
 respaldo cuando se agoten los límites hay tres vías adicionales: la API de DeepSeek, la API de
 SubQ y la suscripción **ChatGPT Plus** (proveedor `openai`).
 
-Hechos comprobados el 2026-12-20:
+Hechos comprobados el 2026-12-27:
 
-- `opencode models` expone 26 modelos de `opencode-go`, además de los proveedores `deepseek`,
-  `subq`, `openai`, `opencode` (modelos gratuitos) y `nan` (sin suscripción: no se usa).
-- Uso de los últimos 30 días: 35 requests, $0, todas en `big-pickle` (modelo gratuito). La
-  suscripción Go está prácticamente sin estrenar.
-- Asignación aplicada el 2026-12-20: todos los agentes usan modelos `opencode-go/*`. Antes,
-  orchestrator y verify iban con `subq/subq-savant-1.4` (`#high`), review con `#max`, y docs,
-  ui, general y explore con `deepseek/deepseek-flash`.
+- `opencode models` expone 34 modelos de `opencode-go`, además de los proveedores
+  `console-deepseek`, `deepseek`, `subq`, `openai`, `opencode` (modelos gratuitos) y `nan`
+  (sin suscripción: no se usa).
+- `opencode-go/subq-savant-1.4-free` ya no está en el catálogo y `models.dev` lo marca
+  `deprecated`.
+- Uso de los últimos 30 días (MCP de OpenCode Console): 2 826 peticiones, 7,64 USD. Los
+  modelos con más coste son `deepseek-v4.1-flash` (1 209 peticiones, 2,84 USD),
+  `glm-5.3-fast` (36, 2,20 USD) y `gemini-4-argon` (10, 2,00 USD).
+- Asignación revisada el 2026-12-27: todos los agentes usan modelos `opencode-go/*`; el
+  orchestrator usa `opencode-go/subq-savant-1.5#high`, que sustituye al retirado
+  `opencode-go/subq-savant-1.4-free#high`.
 
 ## 2. Cómo funcionan los límites de Go
 
@@ -44,7 +48,7 @@ real en cada revisión.
 
 | Agente | Modelo (`proveedor/modelo#variante`) | Por qué |
 |---|---|---|
-| orchestrator | `opencode-go/subq-savant-1.4-free#high` | Alternativa temporal: es el modelo actual del orquestador, ahora cubierto por Go a coste $0. No es ZDR (las peticiones se retienen y pueden revisarse): solo con código no sensible. Alternativa durable: `opencode-go/kimi-k3.1-pro-fast#high`. |
+| orchestrator | `opencode-go/subq-savant-1.5#high` | Sustituto de `subq-savant-1.4-free`, retirado del catálogo; misma familia y contexto de 4M, $0,10 entrada / $0,50 salida por millón de tokens. Su retención no está verificada: no figura en la lista de 0 retención, así que no se usa con datos sensibles hasta confirmarla. Alternativa durable sin retención: `opencode-go/kimi-k3.1-pro-fast#high`. |
 | review | `opencode-go/glm-5.3-fast#max` | Familia distinta del implementador, para no heredar su sesgo. El `#max` se reserva aquí: las revisiones son cortas. |
 | verify | `opencode-go/glm-5.3-flash#high` | Contraste independiente del implementador; en las pruebas publicadas fue el modelo de auditoría. |
 | general | `opencode-go/deepseek-v4.1-flash#high` | Caballo de batalla: $100 de presupuesto y ~216k requests/mes en Go, con caché barata. |
@@ -54,10 +58,12 @@ real en cada revisión.
 
 Modelo por defecto fuera de agentes: `"model": "opencode-go/deepseek-v4.1-flash"` (la raíz no
 admite `#variante`) y `"default_agent": "orchestrator"`, para que una sesión nueva no caiga en un
-proveedor fuera de Go ni en un modelo que entrene con los datos.
+proveedor fuera de Go ni en un modelo que entrene con los datos. Se aplican en la raíz de
+`~/.config/opencode/opencode.jsonc` y en la plantilla `config/opencode.jsonc`.
 
 Dónde se aplica: `agents/*.md` del paquete (orchestrator, review, verify, docs, ui) y
-`~/.config/opencode/opencode.jsonc` (general, explore y modelo por defecto).
+`~/.config/opencode/opencode.jsonc` (general, explore, modelo y agente por defecto); la
+plantilla `config/opencode.jsonc` repite estas claves para instalaciones limpias.
 
 ## 4. Privacidad y retención
 
@@ -65,9 +71,10 @@ Dónde se aplica: `agents/*.md` del paquete (orchestrator, review, verify, docs,
   renueva cada mes y vence el 2026-12-31).
 - **Retención de 30 días o más:** GPT 6 Luna, Claude Haiku 5.5, Grok 4.7 y Muse Ember (30
   días), Gemini 4 Argon (55 días).
-- **Modelos gratuitos:** Beam Contributor entrena con los prompts, Iceman los usa para mejorar
-  el modelo y SubQ Savant 1.4 Free los retiene y pueden revisarse. Nunca con código o datos de
-  clientes.
+- **Modelos gratuitos:** Beam Contributor entrena con los prompts e Iceman los usa para
+  mejorar el modelo. Nunca con código o datos de clientes.
+- **SubQ Savant 1.5:** no aparece en la lista de 0 retención; su política de retención no se ha
+  verificado en esta revisión. No usarlo con datos de clientes hasta confirmarla.
 
 Para trabajo con datos de clientes se usan solo modelos de 0 retención.
 
@@ -96,15 +103,17 @@ Cada revisión recorre esta lista y actualiza la fecha y la tabla de este docume
 3. Revisar el catálogo Go: modelos nuevos, retirados o renombrados, y cambios de precio o de
    presupuesto por modelo.
 4. Revisar retención y privacidad: sobre todo el ZDR de DeepSeek (se renueva cada mes) y la
-   vigencia de SubQ Savant 1.4 Free.
+   retención de SubQ Savant 1.5.
 5. Comprobar que «Use balance» sigue apagado.
 6. Revisar si los respaldos (ChatGPT Plus, SubQ, DeepSeek) siguen activos y con qué saldo.
 7. Anotar la tabla por agente/modelo desde `deck_list` con `state: all` (encargos, aceptados, parciales y bloqueados) y usarla solo como indicio: con el volumen actual la muestra no demuestra causalidad.
 
 ## 7. Criterios de cambio
 
-- SubQ Savant 1.4 Free deja de estar disponible o sube de precio: orchestrator pasa a
+- SubQ Savant 1.5 deja de estar disponible o sube de precio: orchestrator pasa a
   `opencode-go/kimi-k3.1-pro-fast#high`.
+- Decisión del 2026-12-27: ante la retirada de `opencode-go/subq-savant-1.4-free`, orchestrator
+  usa `opencode-go/subq-savant-1.5#high`.
 - Trabajo con datos de clientes: orchestrator pasa a la alternativa durable y no se usan los
   modelos gratuitos que retienen datos.
 - La ventana de 5 horas frena al menos tres veces al mes: valorar Go Plus.

@@ -1,7 +1,7 @@
 ---
 description: Planifica, delega y verifica; único que cierra el trabajo
 mode: primary
-model: opencode-go/subq-savant-1.4-free#high
+model: opencode-go/subq-savant-1.5#high
 steps: 60
 permissions:
   - action: subagent
