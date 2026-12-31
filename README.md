@@ -134,7 +134,7 @@ La asignación vigente, su justificación, los respaldos y la revisión mensual 
 ## Servidor y visor
 
 ```sh
-./serve-web.sh start # deja la guía web en http://127.0.0.1:8766
+./serve-web.sh start # deja la guía web en http://127.0.0.1:8769
 ./serve-web.sh status
 ./serve-web.sh stop
 

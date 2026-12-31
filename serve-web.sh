@@ -9,8 +9,8 @@
 #   ./serve-web.sh stop     lo para
 #
 # La raíz es el paquete y no docs/web: el pie de la guía enlaza ../../README.md y
-# ../../CHANGELOG.md, que solo resuelven desde ahí. El puerto es 8766 —el 8890 y el
-# 8891 son de los dos tableros—, y `PORT` lo cambia: hay que dar el mismo valor en
+# ../../CHANGELOG.md, que solo resuelven desde ahí. El puerto es 8769 —el 8890 y el
+# 8891 son de los tableros tasks-ai y nan—, y `PORT` lo cambia: hay que dar el mismo valor en
 # start, status y stop.
 #
 # El servidor se reconoce por el puerto en el que escucha y no por el pid que guardó
@@ -24,7 +24,7 @@ cd "$root"
 state="$root/.run"
 pidfile="$state/web.pid"
 logfile="$state/web.log"
-port="${PORT:-8766}"
+port="${PORT:-8769}"
 address="http://127.0.0.1:$port"
 
 # listening devuelve el pid que escucha en el puerto, o nada.

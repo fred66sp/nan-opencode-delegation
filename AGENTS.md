@@ -40,7 +40,7 @@ enlaza.
 | Validar el retorno de un delegado | La regla 6 de [`agents/orchestrator.md`](agents/orchestrator.md) y la operación `deck_return` de [`runner-go/internal/aifops/`](runner-go/internal/aifops/) | El retorno se registra con su forma validada y su evidencia conservada; los incumplimientos vuelven en `invalid` y el veredicto y lo no verificado, al orquestador |
 | Cambiar el plugin TUI o el contrato `--json` | [`plugins/orchestrator-status/tui.tsx`](plugins/orchestrator-status/tui.tsx), su [`package.json`](plugins/orchestrator-status/package.json) y el contrato de [`runner-go/`](runner-go/) (DESIGN §2) | `bash check-package.sh` en verde y el panel abierto con `/orquestador` contra un proyecto con estado |
 | Cambiar el runner Go | [`docs/runner/`](docs/runner/PRODUCT.md) y [`runner-go/`](runner-go/) | `cd runner-go && go test ./...` y el arnés de [`runner-go/equivalence/`](runner-go/equivalence/README.md) |
-| Ver la guía web correctamente | [`serve-web.sh`](serve-web.sh) | `./serve-web.sh start` y la guía en `http://127.0.0.1:8766/docs/web/index.html`; por `file://` pierde iconos y resaltado |
+| Ver la guía web correctamente | [`serve-web.sh`](serve-web.sh) | `./serve-web.sh start` y la guía en `http://127.0.0.1:8769/docs/web/index.html`; por `file://` pierde iconos y resaltado |
 | Cambiar requisitos o alcance | [`docs/PRD.md`](docs/PRD.md) completo | El PRD actualizado antes del commit y el CHANGELOG si hay valor de usuario |
 
 ## Autoridad
